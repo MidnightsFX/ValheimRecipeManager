@@ -48,6 +48,17 @@ namespace RecipeManager
             return null;
         }
 
+        /// <summary>A table by its tool's name or its own, in any case, found among everything loaded, so it works at the main menu too.</summary>
+        internal static PieceTable Loaded(string configured)
+        {
+            string name = CanonicalName(configured);
+            if (name == null) { return null; }
+            PieceTable table = PrefabManager.Cache.GetPrefab<PieceTable>(name);
+            if (table != null) { return table; }
+            ItemDrop tool = PrefabManager.Cache.GetPrefab<ItemDrop>(name);
+            return tool != null ? tool.m_itemData?.m_shared?.m_buildPieces : null;
+        }
+
         /// <summary>The name of the first tool whose table holds the piece, null when no tool has it.</summary>
         internal static string ToolOf(GameObject piece)
         {
@@ -85,7 +96,26 @@ namespace RecipeManager
             {
                 if (found is PieceTable table && table.m_pieces != null && table.m_pieces.Contains(piece)) { return table.name; }
             }
+            // A disabled piece is in no table until the next revert, but still belongs to the one it came from
+            if (OriginalMembership.TryGetValue(piece.name, out List<(PieceTable table, int index)> membership))
+            {
+                foreach ((PieceTable table, int _) in membership)
+                {
+                    if (table != null) { return table.name; }
+                }
+            }
             return null;
+        }
+
+        /// <summary>Takes the piece out of every table until the next revert. The game has no way to list what is in none.</summary>
+        internal static void TakeOutOfTools(string key, GameObject piece)
+        {
+            if (piece == null) { return; }
+            List<PieceTable> holding = Holding(piece);
+            if (holding.Count == 0) { return; }
+            Record(piece, holding);
+            foreach (PieceTable table in holding) { table.m_pieces.RemoveAll(entry => entry == piece); }
+            Logger.LogDebug($"'{key}' took {piece.name} out of {string.Join(", ", holding.Select(table => table.name))}.");
         }
 
         /// <summary>Puts the piece in the table and takes it out of every other one.</summary>

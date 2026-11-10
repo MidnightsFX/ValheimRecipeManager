@@ -68,6 +68,23 @@ namespace RecipeManager
             foreach (TrackedPiece piece in TrackedPieces) {
                 ApplyPieceModifications(piece);
             }
+            TakeDisabledOutOfTools();
+        }
+
+        /// <summary>
+        /// The game lists a disabled piece anyway while it is in season, and with no placement cost, so a Disable only
+        /// holds for a piece in no tool. Runs after every entry, since one moving the same piece would put it back.
+        /// Only Disable does this: the dump writes enablePiece: false for every holiday piece, and an entry copied out
+        /// of it has to leave them as they are.
+        /// </summary>
+        private static void TakeDisabledOutOfTools()
+        {
+            foreach (TrackedPiece piece in TrackedPieces) {
+                if (piece?.action != PieceAction.Disable) { continue; }
+                Piece pcomp = ResolvePiece(piece.prefab);
+                // A later entry for the same piece can have switched it back on
+                if (pcomp != null && !pcomp.m_enabled) { PieceTables.TakeOutOfTools(piece.key, pcomp.gameObject); }
+            }
         }
 
         public static void ApplyPieceModifications(TrackedPiece piece)
@@ -279,6 +296,9 @@ namespace RecipeManager
                     }
                     continue;
                 }
+
+                // A Modify that puts something from the world, such as a berry bush, in a tool makes it a piece first
+                if (!WorldPieces.Prepare(piece.Key, def)) { continue; }
 
                 Piece tpc = ResolvePiece(def.prefab);
                 if (tpc == null) {

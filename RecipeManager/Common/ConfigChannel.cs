@@ -151,6 +151,11 @@ namespace RecipeManager.Common
                     WarnDuplicateNames(text, Path.GetFileName(file));
                     collection = ValConfig.yamldeserializer.Deserialize<TCollection>(text);
                 }
+                catch (YamlException ex)
+                {
+                    Logger.LogError($"There was an error reading {label} data from {file}, it will not be used. Line {ex.Start.Line}: {ex.Message}");
+                    continue;
+                }
                 catch (Exception ex)
                 {
                     Logger.LogError($"There was an error reading {label} data from {file}, it will not be used. Error: {ex}");

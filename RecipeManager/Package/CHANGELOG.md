@@ -1,3 +1,11 @@
+ **0.12.3**
+---
+```
+- A config value that cannot be used now names the value, its line and what would work, instead of a generic error.
+- Disabled pieces now stay out of the build menu during their holiday season and with no placement cost.
+- Pieces can be defined from non-piece prefabs now, such as berry bushes
+```
+
  **0.12.2**
 ---
 ```

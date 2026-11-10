@@ -15,7 +15,7 @@ namespace RecipeManager
     {
         public const string PluginGUID = "MidnightsFX.RecipeManager";
         public const string PluginName = "RecipeManager";
-        public const string PluginVersion = "0.12.2";
+        public const string PluginVersion = "0.12.3";
 
         public Common.ValConfig cfg;
         public static ManualLogSource Log;

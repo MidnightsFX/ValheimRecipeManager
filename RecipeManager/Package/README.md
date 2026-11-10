@@ -330,6 +330,8 @@ one of the game's or one another mod has added, and any other name makes a tab o
 `onlyInSelectBiome` takes one or more biomes separated by commas, and `None` or `All` lets the piece be
 placed anywhere.
 
+`action: Disable` takes a piece out of every tool that builds it, so it stays out of the build menu even for a holiday piece in its season or with no placement cost. Pieces already placed stay where they are. `enablePiece: false` on a `Modify` only sets the game's own switch, which the game ignores in those two cases.
+
 ### Adding a piece
 
 `action: Add` makes a new piece by copying `clonedFrom`. The copy keeps the model and every setting of the
@@ -341,6 +343,34 @@ have to name it by its prefab name.
 
 > Like items, adding or removing a piece needs a game restart (or a trip back to the main menu). Everything
 > else applies live with `RM_Pieces_Reload`.
+
+### Building what grows in the world
+
+A `Modify` that sets `pieceTable` on something in the world that is not a piece, such as a berry bush, a mushroom
+or a rock, makes it one, and that tool builds the game's own prefab. What gets built is the same as what grows in
+the wild, so it stays an ordinary bush if the entry or the mod is removed, and players without the entry see it as
+usual. Unlike an `Add`, it needs no restart.
+
+Left out, the name and icon are those of what picking it gives (the berries of a berry bush), and it is set down
+where you aim, like a sapling. Anything that cannot be picked needs an icon at `Textures/<prefab>/icon.png`. An
+item cannot be made a piece this way, use `fromItem` below.
+
+- Every one of it in the world becomes a piece, so the hammer can remove wild ones too. They give nothing back.
+- The hoe and the cultivator cannot remove what they build, so a misplaced one is taken down with the hammer.
+- Taking the entry out takes it out of its tool, but the hammer can still remove them until the game restarts.
+
+```yaml
+  blueberry_bush:
+    action: Modify
+    prefab: BlueberryBush
+    pieceName: Blueberry Bush
+    pieceTable: Cultivator
+    requirements:
+    - prefab: Blueberries
+      amount: 5
+      recover: false
+    groundOnly: true
+```
 
 ### Pieces made from an item
 
@@ -393,7 +423,7 @@ pieceModifications:
 ### Tools, tabs and placement
 
 `pieceTable` on a `Modify` moves a piece to another tool. `usage` sets the build menu tags the game sorts
-pieces by (`Building`, `Furniture`, `Storage` and so on, several separated by commas).
+pieces by (`Building`, `Furniture`, `Storage` and so on, several separated by commas). The names are not always what the menu shows: `Floor` is Flooring, `Wall` is Walls, `Roof` is Roofing, `Transport` is Transportation, `Defense` is Defence, `Stacks` is Piles and Stacks, `Doors` is Doors and Windows and `Seasonal` is Seasonal Items.
 
 `minStationLevel` asks for an upgraded station: the piece stays unknown until a player has seen the station
 at that level, and can only be placed next to one. It uses a [game patch](#game-patches), and the build menu

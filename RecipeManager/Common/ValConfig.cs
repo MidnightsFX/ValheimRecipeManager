@@ -3,6 +3,7 @@ using BepInEx.Configuration;
 using System;
 using System.IO;
 using YamlDotNet.Serialization.NamingConventions;
+using YamlDotNet.Serialization.NodeDeserializers;
 using YamlDotNet.Serialization;
 using static RecipeManager.Common.DataObjects;
 using System.Collections.Generic;
@@ -16,7 +17,8 @@ namespace RecipeManager.Common
         public static ConfigEntry<bool> EnableDelayedValidationRun;
         public static ConfigEntry<float> ValidationRecheckDelay;
 
-        public static IDeserializer yamldeserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).Build();
+        public static IDeserializer yamldeserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance)
+            .WithNodeDeserializer(scalars => new ReadableValueDeserializer(scalars), where => where.InsteadOf<ScalarNodeDeserializer>()).Build();
         /// <summary>For the files people read: the reference dumps, the default files and imports. Leaves out every default value.</summary>
         public static ISerializer yamlserializer = new SerializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitDefaults).Build();
         /// <summary>
@@ -260,6 +262,9 @@ namespace RecipeManager.Common
 #    onlyInSelectBiome: Meadows, BlackForest               # <- The biomes this can be placed in, None or All for anywhere. In vanilla this is used for plants
 #    cultivatedGroundOnly: false                           # <- Whether this piece needs to be placed on cultivated ground
 #    groundPlacement: false                                # <- Whether this piece needs to be placed on ground (stone is also considered ground)
+#
+# A Modify that sets pieceTable on something in the world that is not a piece, such as BlueberryBush, makes the tool
+# build it.
 #
 # 'action: Add' makes a new piece by copying clonedFrom. Like items, adding one needs a restart. A few of the
 # other settings, every one optional, the README lists them all:

@@ -279,6 +279,8 @@ Piece modifications are stored at \BepInEx\config\RecipeManager\Pieces.yaml. Thi
 
 A Modify changes only what it sets, every field it leaves out keeps the piece's current value. requirements replaces the whole build cost when it is given, and requirements: [] makes a piece free. A requirement without recover keeps the refund setting the piece already has for that item. requiredToPlaceCraftingStation: none removes the need for a station. pieceCategory takes a build tab, one of the game's or one another mod has added, and any other name makes a tab of that name. onlyInSelectBiome takes one or more biomes separated by commas, and None or All lets the piece be placed anywhere.
 
+action: Disable takes a piece out of every tool that builds it, so it stays out of the build menu even for a holiday piece in its season or with no placement cost. Pieces already placed stay where they are. enablePiece: false on a Modify only sets the game's own switch, which the game ignores in those two cases.
+
 [size=3][b]Adding a piece[/b][/size]
 
 action: Add makes a new piece by copying clonedFrom. The copy keeps the model and every setting of the piece it was copied from, and everything else the entry sets is applied on top. pieceTable picks the tool it is built with (Hammer, Hoe, Cultivator, or a tool another mod adds), and left out it is built with the same tool as the original. Set pieceName, or it shares the original's name. A copy of a crafting station becomes a station of its own, named after the piece, so the recipes and station upgrades meant for it have to name it by its prefab name.
@@ -328,7 +330,7 @@ pieceModifications:
 
 [size=3][b]Tools, tabs and placement[/b][/size]
 
-pieceTable on a Modify moves a piece to another tool. usage sets the build menu tags the game sorts pieces by (Building, Furniture, Storage and so on, several separated by commas).
+pieceTable on a Modify moves a piece to another tool. usage sets the build menu tags the game sorts pieces by (Building, Furniture, Storage and so on, several separated by commas). The names are not always what the menu shows: Floor is Flooring, Wall is Walls, Roof is Roofing, Transport is Transportation, Defense is Defence, Stacks is Piles and Stacks, Doors is Doors and Windows and Seasonal is Seasonal Items.
 
 minStationLevel asks for an upgraded station: the piece stays unknown until a player has seen the station at that level, and can only be placed next to one. It uses a game patch, and the build menu does not show the level.
 
