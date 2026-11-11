@@ -63,4 +63,56 @@ namespace RecipeManager.Patches
             return false;
         }
     }
+
+    /// <summary>
+    /// The hammer finds what it removes, copies and repairs with one ray that passes through the item layer, where small
+    /// things that grow, such as mushrooms and flowers, keep every collider. When that ray is aimed at one of them that
+    /// WorldPieces made a piece, it is let through to the item layer for that one call, so everything else the hammer aims
+    /// at is found as before. Moving their colliders to a layer the hammer sees would also make every wild one stop arrows
+    /// and the swing of a weapon.
+    /// </summary>
+    internal static class WorldPieceReach
+    {
+        private static int itemMask;
+        private static int ItemMask => itemMask != 0 ? itemMask : (itemMask = LayerMask.GetMask("item"));
+
+        /// <summary>Set while the ray is let through, so a call that threw before putting it back is put right by the next.</summary>
+        private static bool widened;
+
+        internal static readonly PatchFeature Feature = new PatchFeature(
+            "WorldPieceReach",
+            "Lets the hammer remove things from the world made into pieces that it cannot otherwise aim at, such as mushrooms.",
+            true,
+            WorldPieces.ItemLayerUsers,
+            (AccessTools.Method(typeof(Player), nameof(Player.RemovePiece)), new HarmonyMethod(typeof(WorldPieceReach), nameof(Prefix)),
+                new HarmonyMethod(typeof(WorldPieceReach), nameof(Postfix))),
+            (AccessTools.Method(typeof(Player), nameof(Player.CopyPiece)), new HarmonyMethod(typeof(WorldPieceReach), nameof(Prefix)),
+                new HarmonyMethod(typeof(WorldPieceReach), nameof(Postfix))),
+            (AccessTools.Method(typeof(Player), nameof(Player.UpdateWearNTearHover)), new HarmonyMethod(typeof(WorldPieceReach), nameof(Prefix)),
+                new HarmonyMethod(typeof(WorldPieceReach), nameof(Postfix))));
+
+        private static void Prefix(Player __instance)
+        {
+            PutBack(__instance);
+            if (GameCamera.instance == null || !__instance.InPlaceMode()) { return; }
+            int mask = __instance.m_removeRayMask;
+            if ((mask & ItemMask) != 0) { return; }
+            // The game's own ray with the item layer added, which only matters when the first thing it hits is on that layer
+            Transform camera = GameCamera.instance.transform;
+            if (!Physics.Raycast(camera.position, camera.forward, out RaycastHit hit, 50f, mask | ItemMask)) { return; }
+            if (((1 << hit.collider.gameObject.layer) & ItemMask) == 0) { return; }
+            if (!WorldPieces.IsOnItemLayer(hit.collider.GetComponentInParent<Piece>())) { return; }
+            __instance.m_removeRayMask = mask | ItemMask;
+            widened = true;
+        }
+
+        private static void Postfix(Player __instance) { PutBack(__instance); }
+
+        private static void PutBack(Player player)
+        {
+            if (!widened) { return; }
+            player.m_removeRayMask &= ~ItemMask;
+            widened = false;
+        }
+    }
 }

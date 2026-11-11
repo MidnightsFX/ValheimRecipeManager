@@ -84,6 +84,7 @@ one running a station. The game only reads the other settings on the players' ma
 | a status effect's `maxHealth`, `maxStamina` or `maxEitr` | `StatusEffectStatBonus` |
 | a piece's `minStationLevel` | `PieceStationLevel` |
 | the `amount` of a smelter type station's conversion | `SmelterOutputAmount` |
+| a `Modify` that makes a mushroom, flower or loose stone a piece (on until a restart, as the piece is) | `WorldPieceReach` |
 
 `RM_Patches` lists every patch, whether it is on, and which config entries use it. It works without
 `devcommands`.
@@ -356,6 +357,9 @@ where you aim, like a sapling. Anything that cannot be picked needs an icon at `
 item cannot be made a piece this way, use `fromItem` below.
 
 - Every one of it in the world becomes a piece, so the hammer can remove wild ones too. They give nothing back.
+- The hammer normally aims straight through mushrooms, flowers and loose stones, so while one of them is a piece the
+  mod patches the hammer to aim at those pieces too (`RM_Patches` lists it as WorldPieceReach). Arrows and weapons
+  still pass through them as before.
 - The hoe and the cultivator cannot remove what they build, so a misplaced one is taken down with the hammer.
 - Taking the entry out takes it out of its tool, but the hammer can still remove them until the game restarts.
 

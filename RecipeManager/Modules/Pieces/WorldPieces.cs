@@ -19,6 +19,22 @@ namespace RecipeManager
         private static readonly HashSet<string> Made = new HashSet<string>();
 
         /// <summary>
+        /// Those of them with colliders on the item layer, by prefab name, with the entry that made each. Small things such
+        /// as mushrooms and flowers have every collider there, and the hammer's ray passes through it, so the WorldPieceReach
+        /// patch lets it find them. Kept for the session, as the Piece is.
+        /// </summary>
+        private static readonly Dictionary<string, string> OnItemLayer = new Dictionary<string, string>();
+
+        /// <summary>The entries that made a piece the hammer needs the WorldPieceReach patch to aim at.</summary>
+        internal static IEnumerable<string> ItemLayerUsers() { return OnItemLayer.Values; }
+
+        /// <summary>Whether the piece is one of those made here that the hammer cannot aim at on its own.</summary>
+        internal static bool IsOnItemLayer(Piece piece)
+        {
+            return OnItemLayer.Count > 0 && piece != null && OnItemLayer.ContainsKey(Utils.GetPrefabName(piece.gameObject));
+        }
+
+        /// <summary>
         /// Gives the prefab a Modify changes a Piece when it has none and the entry puts it in a tool. Run before every
         /// entry is tracked. False when it is not a piece and cannot be made one, which is logged, so the entry is skipped.
         /// </summary>
@@ -71,7 +87,22 @@ namespace RecipeManager
             piece.m_placeEffect = PlaceEffectOf(def.pieceTable);
             Made.Add(prefab.name);
             Logger.LogInfo($"Piece modification '{key}' made {prefab.name} a piece so a tool can build it. Every {prefab.name} in the world is one now, and the hammer can remove them.");
+            if (HasItemLayerCollider(prefab))
+            {
+                OnItemLayer[prefab.name] = key;
+                Common.PatchManager.Refresh();
+            }
             return true;
+        }
+
+        private static bool HasItemLayerCollider(GameObject prefab)
+        {
+            int item = LayerMask.NameToLayer("item");
+            foreach (Collider collider in prefab.GetComponentsInChildren<Collider>(true))
+            {
+                if (collider.gameObject.layer == item) { return true; }
+            }
+            return false;
         }
 
         /// <summary>What picking the prefab gives, such as a berry bush's berries. Null for one that cannot be picked.</summary>

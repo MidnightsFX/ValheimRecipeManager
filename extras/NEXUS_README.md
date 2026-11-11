@@ -76,6 +76,7 @@ Almost everything this mod does is data written onto the game's own items, recip
 [*]a status effect's maxHealth, maxStamina or maxEitr: StatusEffectStatBonus[/*]
 [*]a piece's minStationLevel: PieceStationLevel[/*]
 [*]the amount of a smelter type station's conversion: SmelterOutputAmount[/*]
+[*]a Modify that makes a mushroom, flower or loose stone a piece (on until a restart, as the piece is): WorldPieceReach[/*]
 [/list]
 
 RM_Patches lists every patch, whether it is on, and which config entries use it. It works without devcommands.

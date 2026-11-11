@@ -1,3 +1,9 @@
+ **0.12.4**
+---
+```
+- Fixes the hammer being unable to remove small objects, which are not on the piece layer.
+```
+
  **0.12.3**
 ---
 ```
