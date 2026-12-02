@@ -1,15 +1,18 @@
+using Jotunn.Managers;
 using RecipeManager.Common;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using static RecipeManager.Common.DataObjects;
 using Logger = RecipeManager.Common.Logger;
+using Object = UnityEngine.Object;
 
 namespace RecipeManager
 {
     /// <summary>
     /// The settings of the parts a piece is built from besides its Piece: how it wears, and what it does as a station,
     /// station upgrade, container or fire. Each part is recorded before its first change and put back on every revert.
+    /// A container block on a piece that is not one makes it one, and a revert takes that container away again.
     /// A change reaches pieces already built the next time their area loads.
     /// </summary>
     internal static class PieceComponents
@@ -34,6 +37,10 @@ namespace RecipeManager
 
         /// <summary>Each part this mod has written to, by the piece's prefab name, with what it held before.</summary>
         private static readonly Dictionary<string, List<(Component part, FieldSnapshot original)>> Originals = new Dictionary<string, List<(Component part, FieldSnapshot original)>>();
+        /// <summary>The containers this mod gave pieces that had none, taken away on every revert.</summary>
+        private static readonly List<Container> AddedContainers = new List<Container>();
+        /// <summary>The prefabs given a container this session, so it is only announced once.</summary>
+        private static readonly HashSet<string> Announced = new HashSet<string>();
 
         internal static void RevertAll()
         {
@@ -44,6 +51,12 @@ namespace RecipeManager
                     if (part != null) { original.WriteTo(part); }
                 }
             }
+            foreach (Container container in AddedContainers)
+            {
+                // The game's prefabs come from asset bundles, which Unity refuses to change without this flag
+                if (container != null) { Object.DestroyImmediate(container, true); }
+            }
+            AddedContainers.Clear();
         }
 
         internal static void Apply(string key, GameObject prefab, PieceModification def, TrackedPiece tracked)
@@ -165,9 +178,16 @@ namespace RecipeManager
 
         private static void ApplyContainer(string key, GameObject prefab, ContainerSettings s)
         {
-            Container container = Part<Container>(key, prefab, "container", ContainerFields);
-            if (container == null) { return; }
-            if ((s.width.HasValue && s.width.Value < container.m_width) || (s.height.HasValue && s.height.Value < container.m_height))
+            Container container = prefab.GetComponent<Container>();
+            bool added = container != null && AddedContainers.Contains(container);
+            if (container == null)
+            {
+                container = AddContainer(key, prefab);
+                if (container == null) { return; }
+                added = true;
+            }
+            else if (!added) { Part<Container>(key, prefab, "container", ContainerFields); }
+            if (!added && ((s.width.HasValue && s.width.Value < container.m_width) || (s.height.HasValue && s.height.Value < container.m_height)))
             {
                 Logger.LogWarning($"Piece modification '{key}' makes {prefab.name} smaller. Items already stored past its new size can be lost when it next loads.");
             }
@@ -175,6 +195,48 @@ namespace RecipeManager
             if (s.height.HasValue) { container.m_height = Math.Max(1, s.height.Value); }
             Set(ref container.m_checkGuardStone, s.checkWard);
             Set(ref container.m_autoDestroyEmpty, s.autoDestroyIfEmpty);
+        }
+
+        /// <summary>A container, set up like a wooden chest, for a piece that has none. Null when it cannot take one, which is logged.</summary>
+        private static Container AddContainer(string key, GameObject prefab)
+        {
+            // A container only gives back what it holds when its WearNTear breaks: the hammer removes a piece without
+            // one by destroying it outright, which would lose everything stored
+            if (prefab.GetComponent<ZNetView>() == null || prefab.GetComponent<WearNTear>() == null)
+            {
+                Logger.LogWarning($"Piece modification '{key}' makes {prefab.name} a container, but it does not break the way a building piece does, so removing it would lose what it holds. Its container settings are skipped.");
+                return null;
+            }
+            // Looking at and using a piece goes to the first of these found, which would hide the container
+            foreach (MonoBehaviour behaviour in prefab.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (behaviour is Hoverable || behaviour is Interactable)
+                {
+                    Logger.LogWarning($"Piece modification '{key}' makes {prefab.name} a container, but it already shows text or does something when used ({behaviour.GetType().Name}), which would hide the container. Its container settings are skipped.");
+                    return null;
+                }
+            }
+            GameObject chestPrefab = PrefabManager.Instance.GetPrefab("piece_chest_wood");
+            Container chest = chestPrefab != null ? chestPrefab.GetComponent<Container>() : null;
+            Container container = prefab.AddComponent<Container>();
+            Piece piece = prefab.GetComponent<Piece>();
+            container.m_name = piece != null ? piece.m_name : prefab.name;
+            container.m_privacy = Container.PrivacySetting.Public;
+            if (chest != null)
+            {
+                container.m_width = chest.m_width;
+                container.m_height = chest.m_height;
+                container.m_checkGuardStone = chest.m_checkGuardStone;
+                container.m_openEffects = chest.m_openEffects;
+                container.m_closeEffects = chest.m_closeEffects;
+            }
+            AddedContainers.Add(container);
+            if (Announced.Add(prefab.name))
+            {
+                Logger.LogInfo($"Piece modification '{key}' made {prefab.name} a container. Every {prefab.name} becomes one as its area loads.");
+            }
+            else { Logger.LogDebug($"Gave {prefab.name} its container again."); }
+            return container;
         }
 
         private static void ApplyFireplace(string key, GameObject prefab, FireplaceSettings s, TrackedPiece tracked)

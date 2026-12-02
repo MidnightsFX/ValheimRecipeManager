@@ -20,6 +20,7 @@ Pieces are almost anything that is placed. Everything built with the hammer, pla
 [*]Modify Pieces[/*]
 [*]Add pieces by copying one, move pieces between tools and tabs, and change their placement rules, health, containers, fires and stations[/*]
 [*]Build pieces out of items, such as trophies you hang on the wall, that give the item back when removed[/*]
+[*]Turn pieces into storage, and copy things from the world such as Dvergr crates into pieces of their own[/*]
 [*]Add new items by cloning an existing item, with their own name, stats, icon and textures[/*]
 [*]Modify the stats of items that already exist, including vanilla weapons and armor, down to their attacks, durability and upgrade levels[/*]
 [*]Add new status effects and change the ones that exist[/*]

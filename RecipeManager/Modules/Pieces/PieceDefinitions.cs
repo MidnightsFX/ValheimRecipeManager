@@ -9,7 +9,10 @@ namespace RecipeManager.Common
     {
         public partial class PieceModification
         {
-            /// <summary>For an Add, the existing piece to copy. The new piece keeps its model and every setting.</summary>
+            /// <summary>
+            /// For an Add, the existing piece to copy. The new piece keeps its model and every setting. Something in the
+            /// world that is not a piece, such as a Dvergr crate, can be copied too and becomes a piece.
+            /// </summary>
             public string clonedFrom { get; set; }
             /// <summary>
             /// For an Add, an item whose display model, the one an item stand shows, the piece is made of. Used instead of
@@ -135,7 +138,7 @@ namespace RecipeManager.Common
             public bool? continuousConnection { get; set; }
         }
 
-        /// <summary>A container's settings, for a piece that is one.</summary>
+        /// <summary>A container's settings. On a piece that is not a container, it makes the piece one, sized like a wooden chest.</summary>
         [DataContract]
         public class ContainerSettings
         {

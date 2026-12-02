@@ -24,6 +24,8 @@ namespace RecipeManager
         private static readonly Dictionary<String, FieldSnapshot> OriginalPieceFields = new Dictionary<String, FieldSnapshot>();
         /// <summary>Icons loaded from the textures folder, read once per session. Null for a piece that has none.</summary>
         private static readonly Dictionary<String, Sprite> Icons = new Dictionary<String, Sprite>();
+        /// <summary>Icons drawn from a model, once per session, by the prefab name of the piece they are for.</summary>
+        private static readonly Dictionary<String, Sprite> Drawn = new Dictionary<String, Sprite>();
 
         // The Piece fields written besides the ones PieceSnapshot holds. Fields a game version does not have are skipped.
         private static readonly string[] PieceFields =
@@ -262,6 +264,24 @@ namespace RecipeManager
             Sprite[] loaded = TextureTools.LoadIcons(prefabName, null);
             icon = loaded != null && loaded.Length > 0 ? loaded[0] : null;
             Icons[prefabName] = icon;
+            return icon;
+        }
+
+        /// <summary>
+        /// The icon a new piece is listed with: the one in the textures folder, then <paramref name="own"/>, then one drawn
+        /// from <paramref name="model"/>. Null only when the model shows nothing.
+        /// </summary>
+        internal static Sprite IconOf(string prefabName, Sprite own, GameObject model)
+        {
+            Sprite icon = LoadIcon(prefabName) ?? own;
+            if (icon != null || model == null) { return icon; }
+            if (Drawn.TryGetValue(prefabName, out icon)) { return icon; }
+            try {
+                icon = RenderManager.Instance.Render(model, RenderManager.IsometricRotation);
+            } catch (Exception ex) {
+                Logger.LogWarning($"Could not draw an icon for {prefabName} from {model.name}. Error: {ex.Message}");
+            }
+            Drawn[prefabName] = icon;
             return icon;
         }
 

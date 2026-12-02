@@ -48,10 +48,10 @@ namespace RecipeManager
             }
             ItemDrop.ItemData data = item.m_itemData;
             Sprite[] icons = data.m_shared.m_icons;
-            Sprite icon = PieceUpdater.LoadIcon(def.prefab) ?? (icons != null && icons.Length > 0 ? icons[0] : null);
+            Sprite icon = PieceUpdater.IconOf(def.prefab, icons != null && icons.Length > 0 ? icons[0] : null, attachPrefab);
             if (icon == null)
             {
-                Logger.LogError($"Piece '{key}' is made from {def.fromItem}, which has no icon, and a piece needs one to be built. Put one at Textures/{def.prefab}/icon.png. Skipping.");
+                Logger.LogError($"Piece '{key}' is made from {def.fromItem}, which has no icon or model to draw one from, and a piece needs one to be built. Put one at Textures/{def.prefab}/icon.png. Skipping.");
                 return null;
             }
             if (data.m_shared.m_maxQuality > 1 || data.m_shared.m_useDurability)

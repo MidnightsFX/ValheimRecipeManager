@@ -17,6 +17,7 @@ Pieces are almost anything that is placed. Everything built with the hammer, pla
 - Modify Pieces
 - Add pieces by copying one, move pieces between tools and tabs, and change their placement rules, health, containers, fires and stations
 - Build pieces out of items, such as trophies you hang on the wall, that give the item back when removed
+- Turn pieces into storage, and copy things from the world such as Dvergr crates into pieces of their own
 - Add new items by cloning an existing item, with their own name, stats, icon and textures
 - Modify the stats of items that already exist, including vanilla weapons and armor, down to their attacks, durability and upgrade levels
 - Add new status effects and change the ones that exist
@@ -342,6 +343,13 @@ the same tool as the original. Set `pieceName`, or it shares the original's name
 station becomes a station of its own, named after the piece, so the recipes and station upgrades meant for it
 have to name it by its prefab name.
 
+`clonedFrom` can also be something in the world that is not a piece, such as a Dvergr crate
+(`dvergrprops_crate`). The copy becomes a piece built with the Hammer unless `pieceTable` says otherwise, and it
+costs nothing until `requirements` gives it a cost. It is named after what looking at it showed, unless `pieceName`
+is set, and it gets an icon drawn from its model unless one is at `Textures/<prefab>/icon.png`. What only suits the
+world's own is left off the copy: it drops its building cost when broken instead of loot, and it stays where it is
+built instead of dropping to the ground. Items and anything not saved with the world cannot be copied this way.
+
 > Like items, adding or removing a piece needs a game restart (or a trip back to the main menu). Everything
 > else applies live with `RM_Pieces_Reload`.
 
@@ -353,8 +361,8 @@ the wild, so it stays an ordinary bush if the entry or the mod is removed, and p
 usual. Unlike an `Add`, it needs no restart.
 
 Left out, the name and icon are those of what picking it gives (the berries of a berry bush), and it is set down
-where you aim, like a sapling. Anything that cannot be picked needs an icon at `Textures/<prefab>/icon.png`. An
-item cannot be made a piece this way, use `fromItem` below.
+where you aim, like a sapling. Anything that cannot be picked gets an icon drawn from its model, unless one is at
+`Textures/<prefab>/icon.png`. An item cannot be made a piece this way, use `fromItem` below.
 
 - Every one of it in the world becomes a piece, so the hammer can remove wild ones too. They give nothing back.
 - The hammer normally aims straight through mushrooms, flowers and loose stones, so while one of them is a piece the
@@ -362,6 +370,8 @@ item cannot be made a piece this way, use `fromItem` below.
   still pass through them as before.
 - The hoe and the cultivator cannot remove what they build, so a misplaced one is taken down with the hammer.
 - Taking the entry out takes it out of its tool, but the hammer can still remove them until the game restarts.
+- What it drops when broken stays the same, so a Dvergr crate built this way still drops its loot. Copy it with
+  `clonedFrom` instead to build one that does not.
 
 ```yaml
   blueberry_bush:
@@ -445,8 +455,8 @@ An icon at `\BepInEx\config\RecipeManager\Textures\<prefab>\icon.png` replaces t
 
 Besides how it is built, a piece can be a crafting station, a station upgrade, a container or a fire, and most
 pieces wear and break. Each of those parts has a block of its own, and a block for a part the piece does not
-have is skipped with a warning. A change to them reaches pieces already built the next time their area
-loads. `RM_Pieces_PrintAll` writes out every part a piece has.
+have is skipped with a warning, except `container`, which makes the piece [storage](#storage). A change to them
+reaches pieces already built the next time their area loads. `RM_Pieces_PrintAll` writes out every part a piece has.
 
 A container made smaller can lose what is stored past its new size the next time it loads.
 
@@ -536,6 +546,48 @@ pieceModifications:
       igniteInterval: 0                    # <- Seconds between tries to set fire to what is around it, 0 for never
       igniteChance: 0
       igniteSpread: 4
+```
+</details>
+
+### Storage
+
+A `container` block on a piece that is not a container makes it one, such as a bone stack or a copied Dvergr crate.
+It starts as big as a wooden chest, with its sounds, and carries the piece's name. Everything the block sets
+applies on top.
+
+- Every one of that piece, including those already built, becomes storage as its area loads.
+- A piece that already does something when looked at or used, such as a chair or a sign, cannot be made
+  storage. Neither can one that breaks differently from building pieces, such as a Dvergr barrel, since removing
+  it would lose what it holds.
+- Taking the entry out takes the storage away again. What was stored stays saved with each piece and comes back
+  with the storage, but a piece removed or destroyed in the meantime loses it.
+
+<details>
+  <summary>Yaml example</summary>
+
+```yaml
+pieceModifications:
+  bone_storage:
+    action: Modify
+    prefab: bone_stack
+    container:
+      width: 4
+      height: 2
+  dvergr_crate:
+    action: Add
+    prefab: piece_dvergr_crate_storage     # <- The new piece's prefab name, it has to be unique
+    clonedFrom: dvergrprops_crate          # <- A crate from the Dvergr camps, which is not a piece
+    pieceName: Dvergr crate
+    pieceCategory: Furniture
+    usage: Storage
+    requirements:                          # <- Without these it would cost nothing
+    - prefab: YggdrasilWood
+      amount: 10
+    - prefab: Copper
+      amount: 2
+    container:
+      width: 6
+      height: 3
 ```
 </details>
 
@@ -1492,6 +1544,11 @@ one of these settings in every file, so nothing is dropped silently.
 Ensure the downloaded .dll is placed inside your /bepinex/plugins folder.
 
 Please note this mod does nothing until configured.
+
+<!--
+AI_Assisted_Creation: This assembly was partially or fully created with the assistance of generative AI (Claude Code, using Anthropic's Claude models).
+AI_Model_Vendor: Anthropic
+-->
 
 ---
 

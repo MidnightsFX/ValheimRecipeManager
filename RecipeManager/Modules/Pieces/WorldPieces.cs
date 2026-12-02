@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using static RecipeManager.Common.DataObjects;
 using Logger = RecipeManager.Common.Logger;
+using Object = UnityEngine.Object;
 
 namespace RecipeManager
 {
@@ -11,7 +12,8 @@ namespace RecipeManager
     /// in a tool, so the tool builds the game's own prefab. What gets built is the same thing that grows in the wild, so
     /// it stays when the entry or the mod is gone, and a player without the entry sees it as usual. Every wild one is a
     /// piece too, which the hammer can remove. The Piece stays on the prefab for the session: taking the entry out takes
-    /// it out of its tool on the next reload, and only a restart takes the Piece away.
+    /// it out of its tool on the next reload, and only a restart takes the Piece away. An Add that copies one makes the
+    /// copy a piece instead, leaving the world's own alone.
     /// </summary>
     internal static class WorldPieces
     {
@@ -58,33 +60,24 @@ namespace RecipeManager
                 Logger.LogWarning($"Piece modification '{key}' changes {prefab.name}, which is not a piece. Set pieceTable to the tool that builds it, such as Cultivator, to make it one. It will be skipped.");
                 return false;
             }
-            if (prefab.GetComponent<ItemDrop>() != null)
+            string notBuildable = WhyNotBuildable(prefab);
+            if (notBuildable != null)
             {
-                Logger.LogWarning($"Piece modification '{key}' changes {prefab.name}, which is an item, not a piece. Use 'action: Add' with 'fromItem: {prefab.name}' to make a piece of it. It will be skipped.");
-                return false;
-            }
-            // Placed, it would be gone the next time its area loads, and the hammer only removes what the world saves
-            if (prefab.GetComponent<ZNetView>() == null)
-            {
-                Logger.LogWarning($"Piece modification '{key}' changes {prefab.name}, which is not a piece and is not saved with the world, so it cannot be built. It will be skipped.");
+                Logger.LogWarning($"Piece modification '{key}' changes {prefab.name}, which {notBuildable}. It will be skipped.");
                 return false;
             }
             ItemDrop picked = PickedItem(prefab);
-            // The game only lists a piece with an icon
-            Sprite icon = PieceUpdater.LoadIcon(prefab.name) ?? FirstIcon(picked);
+            Sprite icon = PieceUpdater.IconOf(prefab.name, FirstIcon(picked), prefab);
             if (icon == null)
             {
-                Logger.LogWarning($"Piece modification '{key}' makes {prefab.name} a piece, but it has no icon, and a piece needs one to be built. Put one at Textures/{prefab.name}/icon.png. It will be skipped.");
+                Logger.LogWarning($"Piece modification '{key}' makes {prefab.name} a piece, but it has no model to draw an icon from, and a piece needs one to be built. Put one at Textures/{prefab.name}/icon.png. It will be skipped.");
                 return false;
             }
 
             // The entry's own settings are applied over these, and a revert comes back to them
-            Piece piece = prefab.AddComponent<Piece>();
-            piece.m_name = NameOf(prefab, picked);
-            piece.m_icon = icon;
+            Piece piece = AddPiece(prefab, NameOf(prefab, picked), icon, def.pieceTable);
             // Set where it is aimed, as the game's saplings are, since what grows in the wild stands on its own origin
             piece.m_clipGround = true;
-            piece.m_placeEffect = PlaceEffectOf(def.pieceTable);
             Made.Add(prefab.name);
             Logger.LogInfo($"Piece modification '{key}' made {prefab.name} a piece so a tool can build it. Every {prefab.name} in the world is one now, and the hammer can remove them.");
             if (HasItemLayerCollider(prefab))
@@ -93,6 +86,60 @@ namespace RecipeManager
                 Common.PatchManager.Refresh();
             }
             return true;
+        }
+
+        /// <summary>Why something in the world cannot be built as a piece, worded to follow "which", or null when it can.</summary>
+        internal static string WhyNotBuildable(GameObject prefab)
+        {
+            if (prefab.GetComponent<ItemDrop>() != null)
+            {
+                return $"is an item, not a piece. Use 'action: Add' with 'fromItem: {prefab.name}' to make a piece of it";
+            }
+            // Placed, it would be gone the next time its area loads, and the hammer only removes what the world saves
+            ZNetView view = prefab.GetComponent<ZNetView>();
+            if (view == null || !view.m_persistent) { return "is not a piece and is not saved with the world, so it cannot be built"; }
+            return null;
+        }
+
+        /// <summary>A Piece for something in the world that has none, built with the sounds of <paramref name="tool"/>.</summary>
+        internal static Piece AddPiece(GameObject prefab, string name, Sprite icon, string tool)
+        {
+            Piece piece = prefab.AddComponent<Piece>();
+            piece.m_name = name;
+            piece.m_icon = icon;
+            piece.m_placeEffect = PlaceEffectOf(tool);
+            return piece;
+        }
+
+        /// <summary>
+        /// Makes a copy of something in the world a piece. What only suits the world's own goes: the loot it drops when
+        /// broken, which would come back every time the copy is rebuilt, the physics that drops it to the ground, and its
+        /// hover text, which becomes the piece's name and would hide a container.
+        /// </summary>
+        internal static void FromWorldObject(string key, GameObject clone, Sprite icon, string tool)
+        {
+            List<string> removed = new List<string>();
+            string name = clone.name;
+            HoverText label = clone.GetComponent<HoverText>();
+            if (label != null)
+            {
+                if (!string.IsNullOrEmpty(label.m_text)) { name = label.m_text; }
+                Object.DestroyImmediate(label);
+                removed.Add("hover text");
+            }
+            foreach (DropOnDestroyed loot in clone.GetComponentsInChildren<DropOnDestroyed>(true))
+            {
+                Object.DestroyImmediate(loot);
+                if (!removed.Contains("loot")) { removed.Add("loot"); }
+            }
+            StaticPhysics physics = clone.GetComponent<StaticPhysics>();
+            if (physics != null)
+            {
+                Object.DestroyImmediate(physics);
+                removed.Add("falling");
+            }
+            AddPiece(clone, name, icon, tool);
+            Logger.LogInfo($"Piece '{key}' made {clone.name} a piece{(removed.Count > 0 ? $", without the world object's {string.Join(", ", removed)}" : "")}.");
         }
 
         private static bool HasItemLayerCollider(GameObject prefab)

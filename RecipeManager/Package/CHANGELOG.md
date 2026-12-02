@@ -1,3 +1,11 @@
+ **0.13.0**
+---
+```
+- Pieces can now be turned into storage
+- New pieces can be copied from things in the world that are not pieces, such as Dvergr crates.
+- New pieces without an icon get one drawn from their model.
+```
+
  **0.12.4**
 ---
 ```

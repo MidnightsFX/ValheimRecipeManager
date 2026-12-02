@@ -19,6 +19,9 @@ namespace RecipeManager
         /// <summary>Pieces made this session, by prefab name.</summary>
         internal static readonly HashSet<string> Created = new HashSet<string>();
 
+        /// <summary>What a piece is built with when the entry and what it copies name no tool.</summary>
+        private const string DefaultTool = "Hammer";
+
         /// <summary>Hooked to the main menu, after the local configs are loaded.</summary>
         internal static void CreateCustomPieces()
         {
@@ -53,7 +56,10 @@ namespace RecipeManager
             if (clone != null) { Register(key, def, clone, source, fromItem ? def.fromItem : def.clonedFrom); }
         }
 
-        /// <summary>A copy of clonedFrom, not yet registered, or null when it cannot be made, which is logged.</summary>
+        /// <summary>
+        /// A copy of clonedFrom, not yet registered, or null when it cannot be made, which is logged. A copy of something
+        /// in the world that is not a piece, such as a Dvergr crate, is made one.
+        /// </summary>
         private static GameObject Copy(string key, PieceModification def, out GameObject source)
         {
             source = null;
@@ -63,21 +69,36 @@ namespace RecipeManager
                 return null;
             }
             source = PrefabManager.Instance.GetPrefab(def.clonedFrom);
-            Piece sourcePiece = source != null ? source.GetComponent<Piece>() : null;
-            if (sourcePiece == null)
+            if (source == null)
             {
-                Logger.LogError($"Piece '{key}' copies {def.clonedFrom}, which {(source == null ? "does not exist" : "is not a piece")}. Skipping.");
+                Logger.LogError($"Piece '{key}' copies {def.clonedFrom}, which does not exist. Skipping.");
+                return null;
+            }
+            Piece sourcePiece = source.GetComponent<Piece>();
+            string notBuildable = sourcePiece == null ? WorldPieces.WhyNotBuildable(source) : null;
+            if (notBuildable != null)
+            {
+                Logger.LogError($"Piece '{key}' copies {def.clonedFrom}, which {notBuildable}. Skipping.");
                 return null;
             }
             // The game only lists a piece with an icon
-            Sprite icon = PieceUpdater.LoadIcon(def.prefab) ?? sourcePiece.m_icon;
+            Sprite icon = PieceUpdater.IconOf(def.prefab, sourcePiece != null ? sourcePiece.m_icon : null, source);
             if (icon == null)
             {
-                Logger.LogError($"Piece '{key}' copies {def.clonedFrom}, which has no icon, and a piece needs one to be built. Put one at Textures/{def.prefab}/icon.png. Skipping.");
+                Logger.LogError($"Piece '{key}' copies {def.clonedFrom}, which has no icon or model to draw one from, and a piece needs one to be built. Put one at Textures/{def.prefab}/icon.png. Skipping.");
                 return null;
             }
             GameObject clone = PrefabManager.Instance.CreateClonedPrefab(def.prefab, source);
-            clone.GetComponent<Piece>().m_icon = icon;
+            if (sourcePiece != null)
+            {
+                clone.GetComponent<Piece>().m_icon = icon;
+                return clone;
+            }
+            WorldPieces.FromWorldObject(key, clone, icon, PieceTables.CanonicalName(def.pieceTable) ?? DefaultTool);
+            if (def.requirements == null)
+            {
+                Logger.LogWarning($"Piece '{key}' copies {def.clonedFrom}, which is not a piece, so it costs nothing to build. Set requirements to give it a cost.");
+            }
             return clone;
         }
 
@@ -93,8 +114,9 @@ namespace RecipeManager
             table = table ?? PieceTables.ToolOf(source) ?? PieceTables.TableNameOf(source);
             if (table == null)
             {
-                table = "Hammer";
-                Logger.LogWarning($"{source.name} is in no tool, so {def.prefab} is built with the Hammer.");
+                table = DefaultTool;
+                // A copy of something in the world is in no tool, so the Hammer is what it is expected to be built with
+                if (source.GetComponent<Piece>() != null) { Logger.LogWarning($"{source.name} is in no tool, so {def.prefab} is built with the Hammer."); }
             }
             Piece piece = clone.GetComponent<Piece>();
             // The config's own Enabled and AllowedInDungeons would be written over the copy's

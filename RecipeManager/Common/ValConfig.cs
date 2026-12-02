@@ -266,8 +266,9 @@ namespace RecipeManager.Common
 # A Modify that sets pieceTable on something in the world that is not a piece, such as BlueberryBush, makes the tool
 # build it.
 #
-# 'action: Add' makes a new piece by copying clonedFrom. Like items, adding one needs a restart. A few of the
-# other settings, every one optional, the README lists them all:
+# 'action: Add' makes a new piece by copying clonedFrom, which can also be something in the world that is not a piece,
+# such as dvergrprops_crate. Like items, adding one needs a restart. A few of the other settings, every one optional,
+# the README lists them all:
 #  big_chest:
 #    action: Add
 #    prefab: piece_chest_big                               # <- The new piece's prefab name, it has to be unique
@@ -279,7 +280,7 @@ namespace RecipeManager.Common
 #    groundOnly: true                                      # <- One of the placement rules
 #    wearNTear:                                            # <- How it wears and breaks
 #      health: 800
-#    container:                                            # <- Also station, stationExtension and fireplace, for pieces that are one
+#    container:                                            # <- Makes a piece storage if it is not. Also station, stationExtension and fireplace, for pieces that are one
 #      width: 8
 #      height: 4
 #
