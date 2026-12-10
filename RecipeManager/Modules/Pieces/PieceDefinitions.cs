@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 
 namespace RecipeManager.Common
 {
-    // The piece fields added in 0.11. Every one is optional and left out keeps the piece's own value, or the value
+    // The piece fields added since 0.11. Every one is optional and left out keeps the piece's own value, or the value
     // of the piece it is cloned from.
     internal partial class DataObjects
     {
@@ -63,6 +63,37 @@ namespace RecipeManager.Common
             public StationExtensionSettings stationExtension { get; set; }
             public ContainerSettings container { get; set; }
             public FireplaceSettings fireplace { get; set; }
+            /// <summary>Replaces every snap point the piece has. Left out keeps them, an empty block removes them all.</summary>
+            public SnapPointSettings snapPoints { get; set; }
+        }
+
+        /// <summary>The points other pieces snap to, worked out from the model, listed, or both.</summary>
+        [DataContract]
+        public class SnapPointSettings
+        {
+            /// <summary>Points worked out from the size of the model, placed before the listed ones.</summary>
+            public SnapPointShape? generate { get; set; }
+            public List<SnapPoint> points { get; set; }
+        }
+
+        /// <summary>Which points of the box around a piece's model become snap points.</summary>
+        public enum SnapPointShape
+        {
+            /// <summary>The middle of each end of its longest side: the top and bottom of a pole or chain, both ends of a beam.</summary>
+            Ends,
+            /// <summary>The middle of each of the six sides.</summary>
+            Faces,
+            /// <summary>The eight corners.</summary>
+            Corners
+        }
+
+        [DataContract]
+        public class SnapPoint
+        {
+            /// <summary>What the game shows when the point is picked with the snap point keys. Start it with '$' to use a localization token.</summary>
+            public string name { get; set; }
+            /// <summary>Where it is from the piece's origin, in metres: "x, y, z", with y up.</summary>
+            public string position { get; set; }
         }
 
         /// <summary>The item stand a piece made from an item copies its pose from.</summary>

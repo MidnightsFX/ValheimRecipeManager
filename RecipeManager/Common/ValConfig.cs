@@ -283,6 +283,8 @@ namespace RecipeManager.Common
 #    container:                                            # <- Makes a piece storage if it is not. Also station, stationExtension and fireplace, for pieces that are one
 #      width: 8
 #      height: 4
+#    snapPoints:                                           # <- Replaces where other pieces snap to it
+#      generate: Corners                                   # <- Points worked out from its model: Ends, Faces or Corners
 #
 # 'fromItem' instead of clonedFrom makes the piece out of an item's display model, posed as on an item stand. It costs
 # the item and gives it back when removed or destroyed:

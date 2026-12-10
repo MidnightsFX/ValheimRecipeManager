@@ -21,6 +21,7 @@ Pieces are almost anything that is placed. Everything built with the hammer, pla
 [*]Add pieces by copying one, move pieces between tools and tabs, and change their placement rules, health, containers, fires and stations[/*]
 [*]Build pieces out of items, such as trophies you hang on the wall, that give the item back when removed[/*]
 [*]Turn pieces into storage, and copy things from the world such as Dvergr crates into pieces of their own[/*]
+[*]Change where any piece snaps to others, with snap points you list or ones worked out from its model[/*]
 [*]Add new items by cloning an existing item, with their own name, stats, icon and textures[/*]
 [*]Modify the stats of items that already exist, including vanilla weapons and armor, down to their attacks, durability and upgrade levels[/*]
 [*]Add new status effects and change the ones that exist[/*]
@@ -287,7 +288,7 @@ action: Disable takes a piece out of every tool that builds it, so it stays out 
 
 action: Add makes a new piece by copying clonedFrom. The copy keeps the model and every setting of the piece it was copied from, and everything else the entry sets is applied on top. pieceTable picks the tool it is built with (Hammer, Hoe, Cultivator, or a tool another mod adds), and left out it is built with the same tool as the original. Set pieceName, or it shares the original's name. A copy of a crafting station becomes a station of its own, named after the piece, so the recipes and station upgrades meant for it have to name it by its prefab name.
 
-[quote]Like items, adding or removing a piece needs a game restart (or a trip back to the main menu). Everything else applies live with RM_Pieces_Reload.[/quote]
+[quote]Like items, adding or removing a piece needs a game restart (or a trip back to the main menu). Everything else applies live with RM_Pieces_Reload. A piece is added at the main menu from the player's own files, so on a server every player needs its Add entry in their own files too. Once they join, the server's entry is the one used.[/quote]
 
 
 [size=3][b]Pieces made from an item[/b][/size]
@@ -428,6 +429,44 @@ pieceModifications:
       igniteInterval: 0                    # <- Seconds between tries to set fire to what is around it, 0 for never
       igniteChance: 0
       igniteSpread: 4
+[/code]
+
+[size=3][b]Snap points[/b][/size]
+
+Snap points are where pieces snap together while building. A snapPoints block replaces every snap point a piece has, on any piece: one of the game's, one another mod adds, or one copied with clonedFrom. Left out, the piece keeps its own, and an empty block (snapPoints: {}) takes them all away.
+
+[list]
+[*]generate works points out from the box around the piece's model. Ends puts one in the middle of each end of its longest side: the top and bottom of a pole or a hanging chain, both ends of a beam. Faces puts one in the middle of each of the six sides, and Corners one on each of the eight corners.[/*]
+[*]points lists points of your own. Each has a position in metres from the piece's origin, written x, y, z with y up, and a name, which the game shows when you pick a snap point by hand while building.[/*]
+[*]With both, the generated points come first.[/*]
+[/list]
+
+The log lists the points each piece gets, and RM_Pieces_PrintAll writes every piece's snap points out as points. To move a generated point, copy them from there into points and change the position. A change reaches pieces already built the next time their area loads.
+
+[b]Yaml example:[/b]
+[code]
+pieceModifications:
+  hanging_chain:
+    action: Add
+    prefab: piece_hanging_chain            # <- The new piece's prefab name, it has to be unique
+    clonedFrom: dvergrprops_hooknchain     # <- The Dvergr hook and chain, which is not a piece
+    pieceName: Hanging chain
+    pieceCategory: Furniture
+    requirements:
+    - prefab: Chain
+      amount: 1
+    wearNTear:
+      supports: true                       # <- Lets another chain or a lantern hang from it
+    snapPoints:
+      generate: Ends                       # <- The top of the chain and the bottom of its hook
+  beam_middle:
+    action: Modify
+    prefab: wood_beam
+    snapPoints:
+      generate: Ends                       # <- Both ends, where the beam already had them
+      points:
+      - name: $hud_snappoint_bottom
+        position: 0, -0.2, 0               # <- The middle of its underside, to hang a chain from
 [/code]
 
 [size=3][b]Piece commands[/b][/size]

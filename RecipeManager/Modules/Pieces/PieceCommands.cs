@@ -1,4 +1,5 @@
 ﻿using Jotunn.Entities;
+using Jotunn.Managers;
 using RecipeManager.Common;
 using System;
 using System.Collections.Generic;
@@ -46,10 +47,13 @@ namespace RecipeManager
             List<Piece> pieces = Resources.FindObjectsOfTypeAll<Piece>().Where(pc => pc.name.EndsWith("(Clone)") != true && Regex.IsMatch(pc.name.Trim(), @"\(\d+\)") != true ).ToList<Piece>();
 
             Dictionary<GameObject, string> tools = PieceTables.ToolsByPiece();
-            foreach (Piece pc in pieces)
+            foreach (Piece found in pieces)
             {
-                if (pc == null) { continue; }
-                if (pc.name == null) { continue; }
+                if (found == null) { continue; }
+                if (found.name == null) { continue; }
+                // Other objects can share a piece's name and keep the game's values, the prefab is the one modified
+                GameObject prefab = PrefabManager.Instance.GetPrefab(found.name);
+                Piece pc = prefab != null && prefab.GetComponent<Piece>() != null ? prefab.GetComponent<Piece>() : found;
                 if (ValConfig.EnableDebugMode.Value) { Logger.LogInfo($"Building Piece definition {pc.m_name}"); }
                 PieceModification piece_as_mod = DescribePiece(pc, tools);
                 if (!pieceCollection.PieceModifications.ContainsKey(piece_as_mod.prefab)) {
@@ -111,7 +115,7 @@ namespace RecipeManager
         }
 
         /// <summary>
-        /// The settings added in 0.11. The placement rules are only written where they differ from the game's default,
+        /// The settings added since 0.11. The placement rules are only written where they differ from the game's default,
         /// most pieces use none of them.
         /// </summary>
         private static void DescribeMore(Piece pc, PieceModification def, Dictionary<GameObject, string> tools)
@@ -219,6 +223,7 @@ namespace RecipeManager
                     igniteSpread = fire.m_igniteSpread
                 };
             }
+            def.snapPoints = PieceSnapPoints.Describe(pc);
         }
 
         private static bool? OnlyTrue(bool value) { return value ? true : (bool?)null; }

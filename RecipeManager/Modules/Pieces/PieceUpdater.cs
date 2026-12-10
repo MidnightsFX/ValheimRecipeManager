@@ -123,6 +123,7 @@ namespace RecipeManager
             Patches.PieceStationLevel.Levels.Clear();
             PieceTables.RevertAll();
             PieceComponents.RevertAll();
+            PieceSnapPoints.RevertAll();
             if (OriginalPieces.Count == 0) { return; }
             Logger.LogInfo($"Reverting {OriginalPieces.Count} piece modifications");
             foreach (KeyValuePair<String, PieceSnapshot> original in OriginalPieces)
@@ -255,6 +256,7 @@ namespace RecipeManager
                 }
             }
             PieceComponents.Apply(piece.key, pcomp.gameObject, def, piece);
+            if (def.snapPoints != null) { PieceSnapPoints.Apply(piece.key, pcomp.gameObject, def.snapPoints); }
         }
 
         /// <summary>A piece's icon from the textures folder, null when it has none.</summary>

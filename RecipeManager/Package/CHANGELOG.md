@@ -1,3 +1,10 @@
+ **0.14.0**
+---
+```
+- Any piece's snap points can now be changed, placed by hand or worked out from its shape, so things like the Dvergr hook and chain can be hung and chained together.
+- The piece dump now lists each piece's snap points
+```
+
  **0.13.0**
 ---
 ```
