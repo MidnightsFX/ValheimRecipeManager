@@ -610,6 +610,14 @@ The log lists the points each piece gets, and `RM_Pieces_PrintAll` writes every 
 To move a generated point, copy them from there into `points` and change the position. A change reaches pieces
 already built the next time their area loads.
 
+While building, a piece snaps when one of its points comes within half a metre of a point on a piece nearby. The
+game sets a piece down with the edge of its model where you aim, so a point tucked inside another piece, such as in
+the bend of a hook, may not snap by aim alone. Press E (cycle snapping) to place the piece by its first point
+instead, and Q for its last. List the point a piece hangs by first.
+
+The example below makes the Dvergr hook and chain a piece that hangs from the middle of a beam. Another chain, or
+the hanging brazier, hangs from its hook: aim at the hook and press E.
+
 <details>
   <summary>Yaml example</summary>
 
@@ -620,22 +628,50 @@ pieceModifications:
     prefab: piece_hanging_chain            # <- The new piece's prefab name, it has to be unique
     clonedFrom: dvergrprops_hooknchain     # <- The Dvergr hook and chain, which is not a piece
     pieceName: Hanging chain
+    pieceDescription: An iron chain with a hook, to hang from a beam or from the hook of another chain.
     pieceCategory: Furniture
+    requiredToPlaceCraftingStation: forge
     requirements:
     - prefab: Chain
       amount: 1
     wearNTear:
-      supports: true                       # <- Lets another chain or a lantern hang from it
+      supports: true                       # <- Lets another chain or a brazier hang from its hook
     snapPoints:
-      generate: Ends                       # <- The top of the chain and the bottom of its hook
-  beam_middle:
+      points:
+      - name: $hud_snappoint_top
+        position: 0, 2.47, 0               # <- The top of the chain, where it hangs from
+      - name: $hud_snappoint_bottom
+        position: 0, -1.85, -0.15          # <- Inside the bend of the hook, where the next one hangs
+  hanging_brazier_top:
+    action: Modify
+    prefab: piece_brazierceiling01         # <- The hanging brazier
+    noClipping: false                      # <- Its chain goes into the hook, which the game counts as clipping
+    snapPoints:
+      points:
+      - name: $hud_snappoint_top
+        position: 0, 1.98, 0               # <- The top of its chain, so it hangs from a hook
+  wood_beam_middle:
     action: Modify
     prefab: wood_beam
     snapPoints:
-      generate: Ends                       # <- Both ends, where the beam already had them
-      points:
+      points:                              # <- The beam's own two ends first, or the block takes them away
+      - name: $hud_snappoint_edge 1
+        position: -1, 0, 0
+      - name: $hud_snappoint_edge 2
+        position: 1, 0, 0
       - name: $hud_snappoint_bottom
         position: 0, -0.2, 0               # <- The middle of its underside, to hang a chain from
+  iron_beam_middle:
+    action: Modify
+    prefab: woodiron_beam
+    snapPoints:
+      points:
+      - name: $hud_snappoint_end 1
+        position: 1, 0, 0
+      - name: $hud_snappoint_end 2
+        position: -1, 0, 0
+      - name: $hud_snappoint_bottom
+        position: 0, -0.15, 0
 ```
 </details>
 
