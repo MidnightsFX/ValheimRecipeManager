@@ -26,24 +26,6 @@ Pieces are almost anything that is placed. Everything built with the hammer, pla
 - Dump any prefab's icons and textures to disk so you can repaint them
 - Convert WackysDatabase recipe, item, piece and status effect files into RecipeManager files
 
-## Upgrading to 0.11
-
-A `Modify` now only changes what it sets, for recipes and pieces as it already did for items. Everything it
-leaves out keeps the value the recipe or piece already has. Two things behave differently because of that:
-
-- A recipe `Modify` without `craftedAt` keeps the recipe's station. It used to become handcrafted, so write
-  `craftedAt: none` if that is what you want. The same goes for `minStationLevel`, `craftAmount`,
-  `anyOneResource` and the ingredients, which are all kept when left out. A `craftedAt` naming no station
-  that exists also used to mean handcrafted, it now keeps the station and says so in the log.
-- A piece `Modify` without `requirements` keeps the piece's cost. It used to make the piece free, so write
-  `requirements: []` for a free piece. Every other piece setting left out is kept as well, where it used to be
-  reset, which could lift a sapling's biome restriction or make a piece deconstructable.
-
-Entries copied out of the `PrintAll` dumps list every value, so they work the same as before.
-
-Conversions changed too: an `Add` for an input the station already converts now updates that conversion
-instead of adding a second one the station would never use. An entry also only changes the station it names,
-so `piece_cookingstation` no longer changes `piece_cookingstation_iron` as well.
 
 ## Console commands
 Each part of the mod has commands to write what is in the game out to a file, and to apply your changes
