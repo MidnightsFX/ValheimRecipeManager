@@ -1,4 +1,4 @@
-﻿using BepInEx;
+﻿﻿using BepInEx;
 using BepInEx.Logging;
 using Jotunn.Managers;
 using Jotunn.Utils;
@@ -15,7 +15,7 @@ namespace RecipeManager
     {
         public const string PluginGUID = "MidnightsFX.RecipeManager";
         public const string PluginName = "RecipeManager";
-        public const string PluginVersion = "0.14.0";
+        public const string PluginVersion = "0.15.0";
 
         public Common.ValConfig cfg;
         public static ManualLogSource Log;
@@ -31,6 +31,7 @@ namespace RecipeManager
             PatchManager.Register(Patches.PieceStationLevel.Feature);
             PatchManager.Register(Patches.SmelterOutputAmount.Feature);
             PatchManager.Register(Patches.WorldPieceReach.Feature);
+            PatchManager.Register(Patches.ItemStandModels.Feature);
             cfg = new Common.ValConfig(Config);
             // Fires on every main menu. After playing on a server, this machine's own files apply again.
             PrefabManager.OnVanillaPrefabsAvailable += Common.ValConfig.ReloadLocalConfigs;

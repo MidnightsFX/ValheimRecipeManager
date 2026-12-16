@@ -276,6 +276,7 @@ namespace RecipeManager
 
             RevertPrefabs(Except(ModifiedPrefabs, byPrefab.Keys));
             ModifiedItems.Clear();
+            if (withArt) { ItemModels.Forget(); }
 
             int modified = 0;
             foreach (KeyValuePair<string, List<ItemAddition>> entry in byPrefab)

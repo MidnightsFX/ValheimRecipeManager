@@ -1,3 +1,12 @@
+ **0.15.0**
+---
+```
+- Any item with a model can now be made into a piece, including spices, seeds, ores, hides and armor.
+- Fixes pieces made from some items, such as the vial and lanterns, being invisible.
+- Pieces made from items can now be turned, resized and moved.
+- Item stands can optionally hold any item.
+```
+
  **0.14.0**
 ---
 ```

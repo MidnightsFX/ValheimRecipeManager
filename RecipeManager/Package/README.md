@@ -16,7 +16,8 @@ Pieces are almost anything that is placed. Everything built with the hammer, pla
 - Enable Pieces
 - Modify Pieces
 - Add pieces by copying one, move pieces between tools and tabs, and change their placement rules, health, containers, fires and stations
-- Build pieces out of items, such as trophies you hang on the wall, that give the item back when removed
+- Build pieces out of any item with a model, such as trophies on the wall or spices on a shelf, that give the item back when removed
+- Let item stands hold any item, such as spices, ores and hides
 - Turn pieces into storage, and copy things from the world such as Dvergr crates into pieces of their own
 - Change where any piece snaps to others, with snap points you list or ones worked out from its model
 - Add new items by cloning an existing item, with their own name, stats, icon and textures
@@ -87,6 +88,7 @@ one running a station. The game only reads the other settings on the players' ma
 | a piece's `minStationLevel` | `PieceStationLevel` |
 | the `amount` of a smelter type station's conversion | `SmelterOutputAmount` |
 | a `Modify` that makes a mushroom, flower or loose stone a piece (on until a restart, as the piece is) | `WorldPieceReach` |
+| `ItemStandsHoldAnyItem`, in the mod's own `.cfg` file, see [Item stands that hold any item](#item-stands-that-hold-any-item) | `ItemStandModels` |
 
 `RM_Patches` lists every patch, whether it is on, and which config entries use it. It works without
 `devcommands`.
@@ -390,11 +392,20 @@ where you aim, like a sapling. Anything that cannot be picked gets an icon drawn
 
 ### Pieces made from an item
 
-Instead of `clonedFrom`, an `Add` can set `fromItem` to an item that has a display model, the one an item stand
-shows: trophies, weapons, shields, helmets and the like. The piece is that model, posed the way it would be on an
-item stand but without the stand. `mount: Wall` (the default) copies the wall item stand, `mount: Floor` the one
-that stands on the ground or a table. Everything else is an ordinary piece, so it can be damaged, repaired, removed
-with the hammer and protected by a ward, it needs something to rest on, and every setting above and below works on it.
+Instead of `clonedFrom`, an `Add` can set `fromItem` to any item that has a model. Trophies, weapons, shields,
+helmets and the like use the model an item stand shows, posed the way the stand would show it but without the stand.
+Items without one, such as spices, seeds, ores, hides, mead bases and armor, use the model they have lying on the
+ground, set down on the floor or laid flat against the wall. `mount: Wall` (the default) copies the wall item stand,
+`mount: Floor` the one that stands on the ground or a table. Everything else is an ordinary piece, so it can be
+damaged, repaired, removed with the hammer and protected by a ward, it needs something to rest on, and every setting
+above and below works on it.
+
+`modelRotation` turns the model by `x, y, z` degrees about the piece's own axes, where y points up and, on a wall, z
+points out from it. `-90, 0, 0` stands a spice bowl or a bottle upright against a wall. `modelScale` multiplies its
+size. A model from the ground is set back down on the wall or floor afterwards, a stand's model turns where it is held.
+`modelOffset` then moves it by `x, y, z` metres along the same axes: `0, 0.3, 0` hangs it higher up a wall, and a
+negative y on the floor, or z on a wall, sinks it in, such as a sword stuck in the ground. The piece is still set down
+where it would be without the move.
 
 Building it uses up the item, and removing or destroying it gives the item back. That cost is always there:
 `requirements` adds to it, and an entry that leaves the item out of its list, or gives it no refund, gets it put back.
@@ -407,6 +418,7 @@ the same trophy adds nothing.
 - An item with upgrade levels or durability comes back as a new one at level 1.
 - An item another mod adds is only found if that mod has added it by the time the main menu loads.
 - An item whose model carries a glow or sparkle effect may not show in the build preview. The placed piece shows it.
+- The model is made when the piece is added, so changing `mount`, `modelRotation`, `modelScale` or `modelOffset` needs a restart too.
 - Looking at it shows no text, as with most pieces.
 
 <details>
@@ -433,8 +445,28 @@ pieceModifications:
     requirements:                          # <- Added to the trophy, which is always part of the cost
     - prefab: FineWood
       amount: 2
+  spice_forests:
+    action: Add
+    prefab: piece_spice_forests
+    fromItem: SpiceForests                 # <- Has no item stand model, so it uses the one it has on the ground
+    mount: Wall
+    modelRotation: -90, 0, 0               # <- Stands the bowl upright against the wall
+    modelScale: 1.5                        # <- Half as big again
+    modelOffset: 0, 0.3, 0                 # <- Hangs it a little higher up the wall
 ```
 </details>
+
+### Item stands that hold any item
+
+The game's item stands only take some kinds of item, and only show the ones that have a model made for them. Turn on
+`ItemStandsHoldAnyItem` in `BepInEx\config\MidnightsFX.RecipeManager.cfg` and the item stands players build, on the
+wall and on the floor, take any item that has a model, such as spices, ores, hides and the vial. They show it the way a
+piece made from it would be. Boss stones and the holders made for one item are left alone, and the few items the wall
+stand refuses, such as tankards, stay refused. The setting comes from the server, and uses a
+[game patch](#game-patches).
+
+A player without RecipeManager sees such an item's stand as empty. The item stays on the stand and can still be taken
+off.
 
 ### Tools, tabs and placement
 
@@ -508,7 +540,7 @@ pieceModifications:
       health: 400
       materialType: Wood                   # <- Wood, Stone, Iron, HardWood, Marble, Ashstone, Ancient, Ice or Timberwood, decides how much it can carry
       noRoofWear: true                     # <- Spared the wear of standing in the rain
-      noSupportWear: true                  # <- Despite the name, true means it needs support and breaks without it
+      noSupportWear: true                  # <- Despite the name, true means it needs support and breaks without it, false that it never falls and has full support to pass on
       supports: true                       # <- Whether other pieces can rest on it
       triggerPrivateArea: true             # <- Whether damaging it alerts a nearby ward
       burnable: true
@@ -618,6 +650,11 @@ instead, and Q for its last. List the point a piece hangs by first.
 The example below makes the Dvergr hook and chain a piece that hangs from the middle of a beam. Another chain, or
 the hanging brazier, hangs from its hook: aim at the hook and press E.
 
+A hanging piece only gets part of the support of what it hangs from, less the further away it is. Under a high roof a
+chain has little to pass on, so a brazier or a large trophy on its hook breaks even with `supports: true`. That is why
+the example also sets `noSupportWear: false`. The chain then stays up when its beam is removed, so leave that line out
+to have it fall with the beam. Stone and black marble pieces break on it either way.
+
 <details>
   <summary>Yaml example</summary>
 
@@ -635,7 +672,8 @@ pieceModifications:
     - prefab: Chain
       amount: 1
     wearNTear:
-      supports: true                       # <- Lets another chain or a brazier hang from its hook
+      supports: true                       # <- Lets another chain, a brazier or a trophy hang from its hook
+      noSupportWear: false                 # <- Gives it full support to pass on, but it stays up without its beam too
     snapPoints:
       points:
       - name: $hud_snappoint_top

@@ -16,6 +16,7 @@ namespace RecipeManager.Common
         public static ConfigEntry<bool> EnableDebugMode;
         public static ConfigEntry<bool> EnableDelayedValidationRun;
         public static ConfigEntry<float> ValidationRecheckDelay;
+        public static ConfigEntry<bool> ItemStandsHoldAnyItem;
 
         public static IDeserializer yamldeserializer = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance)
             .WithNodeDeserializer(scalars => new ReadableValueDeserializer(scalars), where => where.InsteadOf<ScalarNodeDeserializer>()).Build();
@@ -66,6 +67,9 @@ namespace RecipeManager.Common
 
             EnableDelayedValidationRun = BindServerConfig("Sync", "EnableDelayedValidationRun", false, "When enabled, all modifications are verified and re-ran if needed after a set time. This occurs once for each player and is limited to that player. This can be used to fix issues with extremely late running mod additions.", true);
             ValidationRecheckDelay = BindServerConfig("Sync", "ValidationRecheckDelay", 60f, "The duration, in seconds that the secondary validation run will wait to run", true);
+
+            ItemStandsHoldAnyItem = BindServerConfig("Item stands", "ItemStandsHoldAnyItem", false, "Lets the item stands players build hold any item that has a model, such as spices, ores and hides, not only weapons, armor and trophies. Uses a game patch. Players without RecipeManager see these items' stands as empty, and the item stays on the stand.");
+            ItemStandsHoldAnyItem.SettingChanged += (sender, args) => PatchManager.Refresh();
         }
 
         private static void CreateChannels()
@@ -286,8 +290,8 @@ namespace RecipeManager.Common
 #    snapPoints:                                           # <- Replaces where other pieces snap to it
 #      generate: Corners                                   # <- Points worked out from its model: Ends, Faces or Corners
 #
-# 'fromItem' instead of clonedFrom makes the piece out of an item's display model, posed as on an item stand. It costs
-# the item and gives it back when removed or destroyed:
+# 'fromItem' instead of clonedFrom makes the piece out of an item's model, posed as on an item stand, or as it lies on
+# the ground for an item a stand cannot show. It costs the item and gives it back when removed or destroyed:
 #  trophy_eikthyr:
 #    action: Add
 #    prefab: piece_trophy_eikthyr

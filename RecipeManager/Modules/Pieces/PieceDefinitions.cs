@@ -15,12 +15,19 @@ namespace RecipeManager.Common
             /// </summary>
             public string clonedFrom { get; set; }
             /// <summary>
-            /// For an Add, an item whose display model, the one an item stand shows, the piece is made of. Used instead of
-            /// clonedFrom. Building it uses up the item, and removing or destroying it gives the item back.
+            /// For an Add, an item whose model the piece is made of: the one an item stand shows, or the one it has on the
+            /// ground when it has none. Used instead of clonedFrom. Building it uses up the item, and removing or
+            /// destroying it gives the item back.
             /// </summary>
             public string fromItem { get; set; }
             /// <summary>With fromItem, which item stand's pose the model takes. Left out, the wall stand's.</summary>
             public ItemMount? mount { get; set; }
+            /// <summary>With fromItem, degrees the model is turned about the piece's own axes: "x, y, z", with y up and z out from a wall.</summary>
+            public string modelRotation { get; set; }
+            /// <summary>With fromItem, what the model's size is multiplied by.</summary>
+            public float? modelScale { get; set; }
+            /// <summary>With fromItem, metres the model is moved along the piece's own axes: "x, y, z", with y up and z out from a wall.</summary>
+            public string modelOffset { get; set; }
             /// <summary>
             /// The tool the piece is built with, by the tool's prefab name (Hammer, Hoe, Cultivator) or its piece
             /// table's. A Modify moves the piece out of the tools it is in now.

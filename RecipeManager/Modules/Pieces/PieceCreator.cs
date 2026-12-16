@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace RecipeManager
 {
     /// <summary>
-    /// Makes the pieces Pieces.yaml adds, by copying an existing piece or from an item's display model. A piece has to be
+    /// Makes the pieces Pieces.yaml adds, by copying an existing piece or from an item's model. A piece has to be
     /// known to the game before a world loads, so they are made at the main menu, once for the whole session, and
     /// everything else an Add entry sets is applied with the modifications. Adding or removing one needs a restart.
     /// </summary>
@@ -47,9 +47,9 @@ namespace RecipeManager
             {
                 Logger.LogWarning($"Piece '{key}' sets both fromItem and clonedFrom. It is made from {def.fromItem}, and clonedFrom is ignored.");
             }
-            if (!fromItem && def.mount.HasValue)
+            if (!fromItem && ItemPieces.SetsModelSettings(def))
             {
-                Logger.LogWarning($"Piece '{key}' sets mount, which only applies to a piece made with fromItem. It is ignored.");
+                Logger.LogWarning($"Piece '{key}' sets mount, modelRotation, modelScale or modelOffset, which only apply to a piece made with fromItem. They are ignored.");
             }
             GameObject source;
             GameObject clone = fromItem ? ItemPieces.Build(key, def, out source) : Copy(key, def, out source);

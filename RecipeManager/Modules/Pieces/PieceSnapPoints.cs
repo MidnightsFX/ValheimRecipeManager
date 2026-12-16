@@ -156,7 +156,7 @@ namespace RecipeManager
         /// in. Read from the meshes rather than Renderer.bounds, which is empty for a prefab that is not in the scene.
         /// Parts that are switched off, such as a piece's worn and broken looks or its snow, are left out.
         /// </summary>
-        private static bool ModelBounds(GameObject prefab, out Bounds box)
+        internal static bool ModelBounds(GameObject prefab, out Bounds box)
         {
             box = default;
             bool found = false;
@@ -192,7 +192,7 @@ namespace RecipeManager
         }
 
         /// <summary>Switched on everywhere up to the root. The root's own state does not count, a prefab can be kept switched off.</summary>
-        private static bool Shown(Transform part, Transform root)
+        internal static bool Shown(Transform part, Transform root)
         {
             for (; part != null && part != root; part = part.parent)
             {
@@ -201,7 +201,7 @@ namespace RecipeManager
             return true;
         }
 
-        private static bool TryParse(string text, out Vector3 position)
+        internal static bool TryParse(string text, out Vector3 position)
         {
             position = Vector3.zero;
             string[] parts = (text ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);

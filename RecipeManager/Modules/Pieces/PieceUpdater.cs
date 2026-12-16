@@ -380,8 +380,8 @@ namespace RecipeManager
                 if (def.action == PieceAction.Modify && !string.IsNullOrEmpty(def.clonedFrom)) {
                     Logger.LogWarning($"Piece modification '{piece.Key}' sets clonedFrom on a Modify, only an Add copies a piece. It is ignored.");
                 }
-                if (def.action == PieceAction.Modify && (!string.IsNullOrEmpty(def.fromItem) || def.mount.HasValue)) {
-                    Logger.LogWarning($"Piece modification '{piece.Key}' sets fromItem or mount on a Modify, only an Add makes a piece from an item. They are ignored.");
+                if (def.action == PieceAction.Modify && (!string.IsNullOrEmpty(def.fromItem) || ItemPieces.SetsModelSettings(def))) {
+                    Logger.LogWarning($"Piece modification '{piece.Key}' sets fromItem, mount, modelRotation, modelScale or modelOffset on a Modify, only an Add makes a piece from an item. They are ignored.");
                 }
                 // Finally add the tracked piece modifications
                 TrackedPieces.Add(tpiece);

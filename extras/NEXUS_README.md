@@ -19,7 +19,8 @@ Pieces are almost anything that is placed. Everything built with the hammer, pla
 [*]Enable Pieces[/*]
 [*]Modify Pieces[/*]
 [*]Add pieces by copying one, move pieces between tools and tabs, and change their placement rules, health, containers, fires and stations[/*]
-[*]Build pieces out of items, such as trophies you hang on the wall, that give the item back when removed[/*]
+[*]Build pieces out of any item with a model, such as trophies on the wall or spices on a shelf, that give the item back when removed[/*]
+[*]Let item stands hold any item, such as spices, ores and hides[/*]
 [*]Turn pieces into storage, and copy things from the world such as Dvergr crates into pieces of their own[/*]
 [*]Change where any piece snaps to others, with snap points you list or ones worked out from its model[/*]
 [*]Add new items by cloning an existing item, with their own name, stats, icon and textures[/*]
@@ -79,6 +80,7 @@ Almost everything this mod does is data written onto the game's own items, recip
 [*]a piece's minStationLevel: PieceStationLevel[/*]
 [*]the amount of a smelter type station's conversion: SmelterOutputAmount[/*]
 [*]a Modify that makes a mushroom, flower or loose stone a piece (on until a restart, as the piece is): WorldPieceReach[/*]
+[*]ItemStandsHoldAnyItem, in the mod's own .cfg file, see Item stands that hold any item: ItemStandModels[/*]
 [/list]
 
 RM_Patches lists every patch, whether it is on, and which config entries use it. It works without devcommands.
@@ -293,7 +295,9 @@ action: Add makes a new piece by copying clonedFrom. The copy keeps the model an
 
 [size=3][b]Pieces made from an item[/b][/size]
 
-Instead of clonedFrom, an Add can set fromItem to an item that has a display model, the one an item stand shows: trophies, weapons, shields, helmets and the like. The piece is that model, posed the way it would be on an item stand but without the stand. mount: Wall (the default) copies the wall item stand, mount: Floor the one that stands on the ground or a table. Everything else is an ordinary piece, so it can be damaged, repaired, removed with the hammer and protected by a ward, it needs something to rest on, and every setting above and below works on it.
+Instead of clonedFrom, an Add can set fromItem to any item that has a model. Trophies, weapons, shields, helmets and the like use the model an item stand shows, posed the way the stand would show it but without the stand. Items without one, such as spices, seeds, ores, hides, mead bases and armor, use the model they have lying on the ground, set down on the floor or laid flat against the wall. mount: Wall (the default) copies the wall item stand, mount: Floor the one that stands on the ground or a table. Everything else is an ordinary piece, so it can be damaged, repaired, removed with the hammer and protected by a ward, it needs something to rest on, and every setting above and below works on it.
+
+modelRotation turns the model by x, y, z degrees about the piece's own axes, where y points up and, on a wall, z points out from it. -90, 0, 0 stands a spice bowl or a bottle upright against a wall. modelScale multiplies its size. A model from the ground is set back down on the wall or floor afterwards, a stand's model turns where it is held. modelOffset then moves it by x, y, z metres along the same axes: 0, 0.3, 0 hangs it higher up a wall, and a negative y on the floor, or z on a wall, sinks it in, such as a sword stuck in the ground. The piece is still set down where it would be without the move.
 
 Building it uses up the item, and removing or destroying it gives the item back. That cost is always there: requirements adds to it, and an entry that leaves the item out of its list, or gives it no refund, gets it put back. Left out, the name, description and icon are the item's, and the station, health and sounds are the item stand's.
 
@@ -303,6 +307,7 @@ Like an item stand, it gives 1 comfort in the Display group, where only one piec
 [*]An item with upgrade levels or durability comes back as a new one at level 1.[/*]
 [*]An item another mod adds is only found if that mod has added it by the time the main menu loads.[/*]
 [*]An item whose model carries a glow or sparkle effect may not show in the build preview. The placed piece shows it.[/*]
+[*]The model is made when the piece is added, so changing mount, modelRotation, modelScale or modelOffset needs a restart too.[/*]
 [*]Looking at it shows no text, as with most pieces.[/*]
 [/list]
 
@@ -328,7 +333,22 @@ pieceModifications:
     requirements:                          # <- Added to the trophy, which is always part of the cost
     - prefab: FineWood
       amount: 2
+  spice_forests:
+    action: Add
+    prefab: piece_spice_forests
+    fromItem: SpiceForests                 # <- Has no item stand model, so it uses the one it has on the ground
+    mount: Wall
+    modelRotation: -90, 0, 0               # <- Stands the bowl upright against the wall
+    modelScale: 1.5                        # <- Half as big again
+    modelOffset: 0, 0.3, 0                 # <- Hangs it a little higher up the wall
 [/code]
+
+
+[size=3][b]Item stands that hold any item[/b][/size]
+
+The game's item stands only take some kinds of item, and only show the ones that have a model made for them. Turn on ItemStandsHoldAnyItem in BepInEx\config\MidnightsFX.RecipeManager.cfg and the item stands players build, on the wall and on the floor, take any item that has a model, such as spices, ores, hides and the vial. They show it the way a piece made from it would be. Boss stones and the holders made for one item are left alone, and the few items the wall stand refuses, such as tankards, stay refused. The setting comes from the server, and uses a game patch.
+
+A player without RecipeManager sees such an item's stand as empty. The item stays on the stand and can still be taken off.
 
 
 [size=3][b]Tools, tabs and placement[/b][/size]
